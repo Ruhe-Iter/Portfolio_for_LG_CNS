@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHIMERA INTRANET | 임직원 전용 보안 포털</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121215;
+      --surface-hover: #18181b;
+      --border: #27272a;
+      --primary: #ef4444;
+      --primary-dark: #b91c1c;
+      --primary-glow: rgba(239, 68, 68, 0.12);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: rgba(9, 9, 11, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: blur(8px);
+    }
+    .nav {
+      max-width: 1100px; margin: 0 auto; padding: 16px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .logo { font-size: 1.25rem; font-weight: 800; letter-spacing: 1.5px; color: var(--primary); }
+    .logo span { color: var(--text); }
+    .vpn-status {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--primary-glow); border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; color: #fca5a5;
+    }
+    .vpn-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--primary);
+      box-shadow: 0 0 8px var(--primary);
+    }
+    .hero {
+      max-width: 1100px; margin: 0 auto; padding: 64px 24px 48px;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block; background: #18181b; color: var(--primary);
+      padding: 4px 12px; border-radius: 4px; font-size: 0.8rem; font-weight: 700;
+      margin-bottom: 14px; border: 1px solid var(--border); letter-spacing: 0.5px;
+    }
+    .hero h1 { font-size: 2.2rem; font-weight: 800; margin-bottom: 12px; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1rem; }
+    .section { max-width: 1100px; margin: 0 auto; padding: 44px 24px 0; }
+    .section-title {
+      font-size: 1.25rem; font-weight: 700; margin-bottom: 20px;
+      border-left: 4px solid var(--primary); padding-left: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .section-sub { font-size: 0.85rem; color: var(--muted); font-weight: 400; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; transition: all 0.2s;
+      text-decoration: none; color: inherit; display: block;
+    }
+    .card:hover { border-color: var(--primary); background: var(--surface-hover); transform: translateY(-2px); }
+    .card-tag {
+      font-size: 0.75rem; font-weight: 700; color: var(--primary);
+      text-transform: uppercase; margin-bottom: 8px; display: block;
+    }
+    .card h3 { color: var(--text); margin-bottom: 8px; font-size: 1.05rem; }
+    .card p { color: var(--muted); font-size: 0.88rem; }
+    .notice-list { list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+    .notice-list li {
+      padding: 15px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      cursor: pointer;
+    }
+    .notice-list li:last-child { border-bottom: none; }
+    .notice-list li:hover { background: var(--surface-hover); }
+    .tag-pill {
+      font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 4px;
+      background: var(--primary-glow); color: var(--primary); margin-right: 8px;
+    }
+    .notice-date { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+    .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .status-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .status-name { font-size: 0.9rem; font-weight: 600; }
+    .status-ip { font-size: 0.78rem; color: var(--muted); display: block; }
+    .status-badge { font-size: 0.78rem; font-weight: 700; color: #4ade80; }
+    .status-badge.warn { color: var(--primary); }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 24px;
+      text-align: center; color: #71717a; font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="logo">CHIMERA<span>INTRANET</span></div>
+      <div class="vpn-status">
+        <span class="vpn-dot"></span>
+        <span>AUTHORIZED VPN SESSION (WG_CHIMERA)</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="badge">INTERNAL ACCESS ONLY • SECURITY LEVEL 3</div>
+    <h1>CHIMERA 임직원 통합 업무 포털</h1>
+    <p>본 시스템은 WireGuard VPN 터널을 통해 인증된 임직원 전용 내부망 포털입니다. 모든 접속 기록 및 자료 열람 내역은 보안 관제 노드(CTRL)에 실시간으로 기록됩니다.</p>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">
+      <span>사내 업무 시스템 바로가기</span>
+      <span class="section-sub">Internal Workspace</span>
+    </h2>
+    <div class="grid">
+      <a href="docs.html" class="card">
+        <span class="card-tag">Document Vault</span>
+        <h3>기밀 기술 문서 및 설계도</h3>
+        <p>Proxmox 클러스터 토폴로지, CHIMERA-STATIC 방화벽 정책표 및 Suricata·API 연동 설계서를 열람합니다.</p>
+      </a>
+      <a href="groupware.html" class="card">
+        <span class="card-tag">Change Request</span>
+        <h3>전자결재 및 인프라 변경 승인</h3>
+        <p>방화벽 정책 변경(CR), 외부 검증 노드(atk/vpnuser) 키 배포 및 자동화 모듈 승인 현황을 처리합니다.</p>
+      </a>
+      <a href="git.html" class="card">
+        <span class="card-tag">DevSecOps</span>
+        <h3>사내 코드 저장소 (Internal Git)</h3>
+        <p>opn_live_mapper.py, OPNsense REST API 자동 차단 모듈 및 DMZ 허니팟 센서 소스코드를 관리합니다.</p>
+      </a>
+      <a href="soc.html" class="card">
+        <span class="card-tag">Security Ops</span>
+        <h3>보안 관제 및 위협 브리핑</h3>
+        <p>Suricata IDS(3,494 룰셋) 경보, 허니팟 탐지 로그 및 BLOCKED_IPS 실시간 차단 피드를 확인합니다.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">
+      <span>사내 보안 및 인프라 공지</span>
+      <span class="section-sub">Internal Notices</span>
+    </h2>
+    <ul class="notice-list">
+      <li onclick="location.href='notice.html?id=1'">
+        <div><span class="tag-pill">자동화 로드맵</span><span style="text-decoration:underline;text-underline-offset:4px;">[예고] CTRL 실시간 자동 대응 엔진 통합 및 동적 격리(SUSPECT → BLOCKED) 고도화</span></div>
+        <span class="notice-date">2026.11.25 →</span>
+      </li>
+      <li onclick="location.href='notice.html?id=2'">
+        <div><span class="tag-pill">IDS 탐지</span><span style="text-decoration:underline;text-underline-offset:4px;">Suricata IDS 엔진 실전 배치 및 ET Open 4종(3,494개 룰셋) 탐지 검증 완료</span></div>
+        <span class="notice-date">2026.11.25 →</span>
+      </li>
+      <li onclick="location.href='notice.html?id=3'">
+        <div><span class="tag-pill">관제 파이프라인</span><span style="text-decoration:underline;text-underline-offset:4px;">제어 노드(CTRL) 실시간 Syslog UUID 매핑(opn_live_mapper.py) 및 노이즈 필터링 적용</span></div>
+        <span class="notice-date">2026.11.25 →</span>
+      </li>
+      <li onclick="location.href='notice.html?id=4'">
+        <div><span class="tag-pill">기만 방어</span><span style="text-decoration:underline;text-underline-offset:4px;">DMZ 허니팟(10.10.20.40) 트래픽 유도([W2]) 및 아웃바운드 전면 차단([D1]) 정책 안내</span></div>
+        <span class="notice-date">2026.11.24 →</span>
+      </li>
+      <li onclick="location.href='notice.html?id=5'">
+        <div><span class="tag-pill">VPN 보안</span><span style="text-decoration:underline;text-underline-offset:4px;">WireGuard VPN(WG_CHIMERA) 터널 접속 수칙 및 횡적 이동 통제([L3], [V3]) 안내</span></div>
+        <span class="notice-date">2026.11.24 →</span>
+      </li>
+      <li onclick="location.href='notice.html?id=6'">
+        <div><span class="tag-pill">방화벽 정책</span><span style="text-decoration:underline;text-underline-offset:4px;">코어 방화벽(CHIMERA-STATIC) 인터페이스별 허용·차단 기준 및 업데이트 정책([L4a/b])</span></div>
+        <span class="notice-date">2026.11.24 →</span>
+      </li>
+      <li onclick="location.href='notice.html?id=7'">
+        <div><span class="tag-pill">인프라 현황</span><span style="text-decoration:underline;text-underline-offset:4px;">Proxmox VE 9.2 가상화 클러스터 노드 구성 및 가상 랜카드(VirtIO) 최적화 완료</span></div>
+        <span class="notice-date">2026.11.24 →</span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">
+      <span>내부 인프라 노드 상태 (Proxmox VE 9.2 Cluster)</span>
+      <span class="section-sub">Hypervisor: 192.168.45.219 • Live Telemetry</span>
+    </h2>
+    <div class="status-grid">
+      <div class="status-item">
+        <div>
+          <span class="status-name">[VM 300] OPNsense Core GW</span>
+          <span class="status-ip">WAN .230 | LAN 10.10.10.1 | DMZ 10.10.20.1</span>
+        </div>
+        <span class="status-badge">● IDS / FW ACTIVE</span>
+      </div>
+      <div class="status-item">
+        <div>
+          <span class="status-name">[VM 310] mgmt Jump Host</span>
+          <span class="status-ip">WAN 192.168.45.233 | MGMT_LAN 10.10.10.5</span>
+        </div>
+        <span class="status-badge">● SSH TUNNEL UP</span>
+      </div>
+      <div class="status-item">
+        <div>
+          <span class="status-name">[LXC 320] ctrl Automation Node</span>
+          <span class="status-ip">10.10.10.20 (vmbr10) • Syslog & REST API</span>
+        </div>
+        <span class="status-badge">● MAPPER RUNNING</span>
+      </div>
+      <div class="status-item">
+        <div>
+          <span class="status-name">[LXC 330] web Intranet Portal</span>
+          <span class="status-ip">10.10.10.30 (vmbr10) • WG_CHIMERA Only</span>
+      <div class="status-item">
+        <div>
+          <span class="status-name">[LXC 330] web Intranet Portal</span>
+          <span class="status-ip">10.10.10.30 (vmbr10) • WG_CHIMERA Only</span>
+        </div>
+        <span class="status-badge">● ONLINE</span>
+      </div>
+      <div class="status-item">
+        <div>
+          <span class="status-name">[LXC 340] honeypot Decoy Sensor</span>
+          <span class="status-ip">10.10.20.40 (vmbr20) • Isolated DMZ</span>
+        </div>
+        <span class="status-badge warn">● DECOY ARMED</span>
+      </div>
+      <div class="status-item">
+        <div>
+          <span class="status-name">[VM 350 / 360] External Test Nodes</span>
+          <span class="status-ip">atk (.231) • vpnuser (.232) on vmbr0</span>
+        </div>
+        <span class="status-badge" style="color:#facc15;">● WAN SANDBOX</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    CONFIDENTIAL — © 2026 CHIMERA Systems Inc. Internal Network Only. 무단 외부 유출 및 비인가 접근을 엄격히 금지합니다.
+  </footer>
+</body>
+</html>

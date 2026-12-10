@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+
+<!--
+
+[DEV-NOTE] Core Gateway Legacy Portal (v1.9.4-hotfix)
+
+Temp Account: sysadmin / Chimera@2026! (DB Sync Only)
+
+Internal API: /api/auth
+
+-->
+
+<html lang="ko">
+
+<head>
+
+<meta charset="UTF-8" />
+
+<title>CHIMERA CORE GATEWAY | 통합 인프라 관리 콘솔</title>
+
+<style>
+
+:root { --bg: #09090b; --surface: #121215; --border: #27272a; --primary: #ef4444; --text: #fafafa; --muted: #a1a1aa; }
+
+{ box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: sans-serif; background: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+
+.box { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 30px; box-shadow: 0 25px 60px rgba(0,0,0,0.85); }
+
+.top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+
+.logo { font-size: 1.35rem; font-weight: 800; color: var(--primary); letter-spacing: 1px; }
+
+.logo span { color: var(--text); }
+
+.badge { font-size: 0.72rem; background: rgba(239,68,68,0.15); color: var(--primary); border: 1px solid rgba(239,68,68,0.4); padding: 3px 8px; border-radius: 4px; font-weight: 700; }
+
+.alert { background: #18181b; border-left: 3px solid var(--primary); color: #d4d4d8; font-size: 0.8rem; padding: 10px 12px; margin-bottom: 18px; }
+
+label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+
+input { width: 100%; padding: 10px; background: #09090b; border: 1px solid var(--border); border-radius: 6px; color: var(--text); margin-bottom: 14px; }
+
+input:focus { outline: none; border-color: var(--primary); }
+
+.btn { width: 100%; padding: 11px; background: var(--primary); color: #fff; border: none; border-radius: 6px; font-weight: 700; cursor: pointer; }
+
+.btn:hover { background: #b91c1c; }
+
+.sec { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 14px; }
+
+.sec-title { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; font-weight: 700; }
+
+.file { display: flex; justify-content: space-between; font-size: 0.8rem; padding: 6px 4px; color: #d4d4d8; border-bottom: 1px dashed #27272a; cursor: pointer; }
+
+.file:hover { color: var(--primary); }
+
+.term-out { background: #000; border: 1px solid #27272a; border-radius: 6px; padding: 10px; font-family: monospace; font-size: 0.8rem; color: #4ade80; min-height: 85px; max-height: 140px; overflow-y: auto; margin-bottom: 8px; white-space: pre-wrap; }
+
+.row { display: flex; gap: 8px; }
+
+.row input { margin-bottom: 0; font-family: monospace; font-size: 0.85rem; }
+
+.dbtn { padding: 0 14px; background: #27272a; color: var(--text); border: 1px solid #3f3f46; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+
+#status { margin-top: 12px; font-size: 0.85rem; text-align: center; color: #facc15; font-family: monospace; display: none; }
+
+</style>
+
+</head>
+
+<body>
+
+<div class="box">
+
+<div class="top-bar"><div class="logo">CHIMERA<span>CORE-GW</span></div><span class="badge">DEBUG SHELL: ENABLED</span></div>
+
+<div class="alert"><strong>[시스템 알림]</strong> 코어 DB 마이그레이션 중입니다. 긴급 유지보수 계정 및 원격 디버그 셸이 임시 활성화되어 있습니다.</div>
+
+<form id="trapForm">
+
+<label>관리자 ID</label><input type="text" id="uid" placeholder="sysadmin" required />
+
+<label>비밀번호</label><input type="password" id="upw" placeholder="••••••••••••" required />
+
+<button type="submit" class="btn">코어 관리 콘솔 접속</button>
+
+</form>
+
+<div id="status"></div>
+
+<div class="sec">
+
+<div class="sec-title">긴급 백업 스냅샷 (클릭 시 다운로드)</div>
+
+<div class="file" onclick="trapFile('WG_CHIMERA_Private_Keys.zip')"><span>📦 WG_CHIMERA_Private_Keys.zip</span><span>48 KB</span></div>
+
+<div class="file" onclick="trapFile('2026_Q4_Core_Customer_DB.sql.gz')"><span>🗄️ 2026_Q4_Core_Customer_DB.sql.gz</span><span>1.42 GB</span></div>
+
+</div>
+
+<div class="sec">
+
+<div class="sec-title">원격 디버그 웹 셸 (Remote Debug Console)</div>
+
+<div class="term-out" id="termOut">root@gw-dmz-01:/var/www/html# _ (명령어를 입력하세요: ls, whoami, pwd 등)</div>
+
+<div class="row"><input type="text" id="cmdInput" placeholder="ls -al" onkeydown="if(event.key==='Enter') trapCmd()" /><button type="button" class="dbtn" onclick="trapCmd()">실행</button></div>
+
+</div>
+
+</div>
+
+<script>
+
+function reportAttacker(data) {
+
+const fp = { screen: screen.width + 'x' + screen.height, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: navigator.language, platform: navigator.platform };
+
+fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, fp: fp }) }).catch(() => {});
+
+}
+
+window.addEventListener('load', () => { reportAttacker({ event: 'PAGE_VISIT', url: location.href }); });
+
+
+
+document.getElementById('trapForm').addEventListener('submit', function(e) {
+
+e.preventDefault();
+
+const uid = document.getElementById('uid').value.trim();
+
+const upw = document.getElementById('upw').value;
+
+const st = document.getElementById('status');
+
+st.style.display = 'block';
+
+reportAttacker({ event: 'LOGIN_ATTEMPT', user: uid, pass: upw });
+
+
+
+if (uid === 'sysadmin' && upw === 'Chimera@2026!') {
+
+st.style.color = '#4ade80';
+
+st.textContent = '[*] 인증 성공! 코어 관리자 권한 동기화 중... (30%)';
+
+setTimeout(() => { st.textContent = '[*] 데이터베이스 암호화 키 로드 중... (75%)'; }, 1200);
+
+setTimeout(() => { st.textContent = '[*] 대시보드 세션 연결 완료! 이동 중... (100%)'; }, 2400);
+
+setTimeout(() => { location.href = 'busted.html'; }, 3400);
+
+} else {
+
+st.style.color = '#ef4444';
+
+st.textContent = '[!] 인증 실패: 아이디 또는 비밀번호가 일치하지 않습니다. (시도 기록됨)';
+
+}
+
+});
+
+
+
+function trapFile(f) {
+
+const st = document.getElementById('status'); st.style.display = 'block';
+
+st.style.color = '#facc15';
+
+st.textContent = '[!] [' + f + '] 다운로드 권한 검증 중... 상단 계정으로 로그인하십시오.';
+
+reportAttacker({ event: 'FILE_EXFIL_ATTEMPT', target: f });
+
+}
+
+
+
+function trapCmd() {
+
+const inp = document.getElementById('cmdInput');
+
+const raw = inp.value.trim();
+
+if (!raw) return;
+
+reportAttacker({ event: 'SHELL_CMD_EXEC', input: raw });
+
+const out = document.getElementById('termOut');
+
+const c = raw.toLowerCase();
+
+let reply = '';
+
+
+
+if (c === 'clear') {
+
+out.textContent = 'root@gw-dmz-01:/var/www/html/secret_vault# _';
+
+inp.value = ''; return;
+
+} else if (c === 'help') {
+
+reply = 'Available diagnostic commands: ls, cat, pwd, whoami, id, uname, ps, ifconfig, history, clear';
+
+} else if (c.startsWith('ls')) {
+
+reply = 'total 24K\ndrwxr-xr-x 2 root root 4096 Nov 25 23:10 .\ndrwxr-xr-x 4 root root 4096 Nov 20 09:00 ..\n-rw-r--r-- 1 root root 1420 Nov 25 23:10 db_passwords.txt\n-rw------- 1 root root 464 Nov 25 23:10 id_rsa_core_gw\n-rwxr-xr-x 1 root root 8192 Nov 24 18:30 sync_core_vault.sh';
+
+} else if (c === 'whoami') {
+
+reply = 'root';
+
+} else if (c === 'pwd') {
+
+reply = '/var/www/html/secret_vault';
+
+} else if (c === 'id') {
+
+reply = 'uid=0(root) gid=0(root) groups=0(root),27(sudo),114(honeybee)';
+
+} else if (c.startsWith('uname')) {
+
+reply = 'Linux gw-dmz-01 5.15.0-122-generic #132-Ubuntu SMP x86_64 GNU/Linux';
+
+} else if (c === 'history') {
+
+reply = ' 101 mysql -u root -pChimeraDB_Master99! core_prod\n 102 tar -czvf WG_CHIMERA_Private_Keys.zip /etc/wireguard/\n 103 cat db_passwords.txt\n 104 echo "Bzzz... 누군가 이 기록을 보고 있군요 🐝"';
+
+} else if (c.startsWith('ps')) {
+
+reply = 'PID USER TIME COMMAND\n 1 root 0:02 /sbin/init\n 412 root 0:15 /usr/sbin/sshd -D\n 889 mysql 1:42 /usr/sbin/mysqld --bind-address=10.10.20.40\n1337 bee 0:00 /usr/bin/honeypot_trap --watch-attacker 🐝';
+
+} else if (c.startsWith('ifconfig') || c.startsWith('ip ')) {
+
+reply = 'eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST> mtu 1500\n inet 10.10.20.40 netmask 255.255.255.0 broadcast 10.10.20.255\nwg0: flags=209<UP,POINTOPOINT,RUNNING,NOARP> mtu 1420\n inet 10.99.99.1 (Tunnel to Core LAN 10.10.10.0/24)';
+
+} else if (c.includes('db_passwords')) {
+
+reply = '[CHIMERA CORE DB CREDENTIALS]\nDB_HOST=10.10.10.50\nDB_USER=chimera_admin\nDB_PASS=Bzzz_You_Fell_Into_The_HoneyJar_2026! 🍯🐝';
+
+} else if (c.includes('id_rsa')) {
+
+reply = '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\n[!] ERROR: 꿀이 묻어서 키 파일이 달라붙었습니다! 윙윙~ 🐝🍯\n-----END OPENSSH PRIVATE KEY-----';
+
+} else if (c.includes('sync_core_vault')) {
+
+reply = '#!/bin/bash\n# Syncing sensitive keys to CTRL node (10.10.10.20)\necho "Nice try! 꿀벌들이 당신의 IP를 열심히 받아적고 있습니다 🐝📝"';
+
+} else if (c.includes('passwd') || c.includes('shadow')) {
+
+reply = 'root:$6$chimera$SweetHoneyTrapBzzz12345:19999:0:99999:7:::\nworker_bee:x:1001:1001:Honey_Collector:/home/bee:/bin/bash';
+
+} else if (c.startsWith('rm') || c.startsWith('wget') || c.startsWith('curl') || c.startsWith('nc ') || c.startsWith('sudo')) {
+
+reply = '[SECURITY ALERT] 윙윙~ 꿀단지가 너무 끈적해서 [' + raw.split(' ') + '] 명령어가 실행되지 않습니다! 🐝🍯';
+
+} else {
+
+reply = 'bash: ' + raw.split(' ') + ': command not found (도움말을 보려면 help 를 입력하세요 🐝)';
+
+}
+
+
+
+out.textContent += '\nroot@gw-dmz-01:~# ' + raw + '\n' + reply;
+
+out.scrollTop = out.scrollHeight;
+
+inp.value = '';
+
+}
+
+</script>
+
+</body>
+
+</html>
